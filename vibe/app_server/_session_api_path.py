@@ -2547,7 +2547,17 @@ class SessionApiPath:  # noqa: PLR0904 - every Session API operation of the adap
                     mode=SessionMode(
                         bypass=lambda: adapter._adapter_config.bypass_approval,
                         smart_approve=adapter._is_smart_approve_active,
-                        can_ask_user=lambda: adapter._scheduled_loops_enabled,
+                        # ACP clients that advertise the "approval" callback kind
+                        # answer prompts through session/request_permission; the
+                        # gate must not deny them as headless (see #1960).
+                        can_ask_user=lambda: (
+                            adapter._scheduled_loops_enabled
+                            or (
+                                adapter._services is not None
+                                and "approval"
+                                in adapter._services.client_capabilities().callback_kinds
+                            )
+                        ),
                     ),
                     record=adapter._record_approval_line,
                     facts=self._conversation_facts,
